@@ -34,6 +34,7 @@ services:
     network_mode: service:gluetun
     volumes:
       - ./burnbox-downloads:/downloads
+      - ./torrent-input:/torrent-input:ro
     depends_on:
       gluetun:
         condition: service_healthy

@@ -5,7 +5,11 @@ Headless ephemeral torrent client behind VPN, cleaning up after itself.
 ## Usage
 
 ```bash
+# Magnet link
 curl -sL https://raw.githubusercontent.com/theowiik/burnbox/main/run.sh | WIREGUARD_PRIVATE_KEY=key WIREGUARD_ADDRESSES=addr bash -s "magnet:?xt=..."
+
+# Local .torrent file
+curl -sL https://raw.githubusercontent.com/theowiik/burnbox/main/run.sh | WIREGUARD_PRIVATE_KEY=key WIREGUARD_ADDRESSES=addr bash -s ./file.torrent
 ```
 
 Downloads land in `./burnbox-downloads/`. When the torrent finishes, everything is cleaned up automatically.
