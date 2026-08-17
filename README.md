@@ -20,3 +20,4 @@ If the VPN drops, the torrent client loses all network access — it never falls
 
 - Docker
 - [Mullvad](https://mullvad.net) WireGuard key
+- On Windows: run it from Git Bash or WSL, not PowerShell or cmd

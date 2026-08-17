@@ -13,7 +13,8 @@ if command -v cygpath >/dev/null 2>&1; then
   OUTPUT="$(cygpath -w "$OUTPUT")"
 fi
 
-DIR="$(mktemp -d)"
+# Explicit template: bare `mktemp -d` is GNU-only, and -t differs on BSD/macOS.
+DIR="$(mktemp -d "${TMPDIR:-/tmp}/burnbox.XXXXXX")"
 trap '(cd "$DIR" && docker compose down -v >/dev/null 2>&1) || true; cd /; rm -rf "$DIR"' EXIT INT TERM
 
 curl -fsSL --proto '=https' -o "$DIR/docker-compose.yml" \
