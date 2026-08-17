@@ -1,0 +1,30 @@
+# Downloaded content -- never commit this
+burnbox-downloads/
+downloads/
+
+# Torrent input staged by run.sh
+torrent-input/
+*.torrent
+*.magnet
+
+# Secrets: WireGuard keys and anything resembling them
+.env
+.env.*
+!.env.example
+*.conf
+*.key
+wg*.conf
+
+# Docker / compose local overrides
+docker-compose.override.yml
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.idea/
+.vscode/
+*.swp
+*~
