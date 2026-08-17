@@ -1,48 +1,27 @@
 services:
   gluetun:
-    # Pinned on purpose: the kill switch IS this image. Never use :latest here,
-    # a silent pull must not be able to change firewall behaviour.
-    image: qmcgaw/gluetun:v3.40.0
+    image: qmcgaw/gluetun:v3.40.0 # pinned: this image is the kill switch
     container_name: burnbox-vpn
-    cap_add:
-      - NET_ADMIN
+    cap_add: [NET_ADMIN]
     devices:
       - /dev/net/tun:/dev/net/tun
-
-    # NO `ports:` HERE, DELIBERATELY.
-    # Publishing a port punches a hole straight past the tunnel: anyone who
-    # connects to the host's real IP on that port reaches the torrent client
-    # directly, over the docker bridge, never touching wg0. That deanonymises
-    # the whole point of this tool. Mullvad also dropped port forwarding in
-    # 2023, so an inbound port buys nothing anyway.
-
+    # No `ports:` here on purpose. Publishing one lets peers reach the torrent
+    # client on your real IP, straight past the tunnel.
     environment:
       VPN_SERVICE_PROVIDER: mullvad
       VPN_TYPE: wireguard
       WIREGUARD_PRIVATE_KEY: ${WIREGUARD_PRIVATE_KEY}
       WIREGUARD_ADDRESSES: ${WIREGUARD_ADDRESSES}
-      TZ: Europe/Stockholm
       VPN_INTERFACE: wg0
       FIREWALL: "on"
-      # FIREWALL_OUTBOUND_SUBNETS is left unset on purpose: the default is
-      # empty, which keeps LAN access blocked. Setting it opens a non-VPN path.
       DOT: "on"
       BLOCK_MALICIOUS: "on"
-
-    # No healthcheck override. gluetun ships its own (`gluetun-entrypoint
-    # healthcheck`, 5s interval) which actually monitors the tunnel and
-    # reconnects it. The old wget check hit https://am.i.mullvad.net/connected
-    # and only tested "is anything reachable" -- that URL returns HTTP 200 with
-    # the body "You are not connected to Mullvad", so wget exited 0 either way.
-
+      TZ: Europe/Stockholm
     restart: "no"
 
   torrent:
     image: alpine:3.24
     container_name: burnbox
-    # Shares gluetun's network namespace: this container has no interface of
-    # its own. If gluetun dies, eth0 disappears from the namespace and this
-    # container is left with no route anywhere. Fail-closed by construction.
     network_mode: service:gluetun
     volumes:
       - ${BURNBOX_OUTPUT:-./burnbox-downloads}:/downloads
@@ -55,31 +34,12 @@ services:
       - -c
       - |
         set -e
-        # Defence in depth. The firewall is the real protection, but if someone
-        # edits FIREWALL, VPN_INTERFACE or network_mode later, this refuses to
-        # run rather than leaking. Must match VPN_INTERFACE above.
-        # (`ip route` alone would false-positive: the main table's default route
-        # still points at eth0; only `ip route get` follows the policy rules.)
-        if ! ip route get 1.1.1.1 | grep -q "dev wg0"; then
-          echo "burnbox: REFUSING TO START, traffic is not routed over wg0" >&2
-          exit 1
-        fi
-        # A container joining another's netns inherits the HOST's resolv.conf,
-        # not gluetun's, and `dns:` is rejected by docker on network_mode:
-        # service:. Without this line DNS depends on whatever the host happens
-        # to be configured with. Point it at gluetun's DoT resolver instead.
+        ip route get 1.1.1.1 | grep -q "dev wg0" || { echo "burnbox: no VPN route, refusing to start" >&2; exit 1; }
         echo "nameserver 127.0.0.1" > /etc/resolv.conf
         apk add --no-cache aria2
-        exec aria2c \
-          --dir=/downloads \
-          --seed-time=0 \
-          --summary-interval=5 \
-          --max-connection-per-server=16 \
-          --split=16 \
-          --file-allocation=none \
-          --async-dns-server=127.0.0.1 \
-          --bt-enable-lpd=false \
-          "$$LINK"
+        exec aria2c --dir=/downloads --seed-time=0 --summary-interval=5 \
+          --max-connection-per-server=16 --split=16 --file-allocation=none \
+          --bt-enable-lpd=false "$$LINK"
     environment:
       LINK: ${LINK}
     restart: "no"
