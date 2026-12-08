@@ -1,0 +1,27 @@
+[tasks.ui]
+description = "Open the interactive UI"
+run = "uv run burnbox.py"
+
+[tasks.download]
+description = "Download a magnet link or .torrent file headless"
+usage = 'arg "<link>" help="Magnet link or path to a .torrent file"'
+run = 'uv run burnbox.py "$usage_link"'
+
+[tasks.browser]
+description = "Open Mullvad Browser inside the VPN"
+run = "uv run burnbox.py --browser"
+
+[tasks.set-keys]
+description = "Save your WireGuard keys"
+run = "uv run burnbox.py --set-keys"
+
+[tasks.test-keys]
+description = "Connect to the VPN without torrenting, to check your keys"
+run = "uv run burnbox.py --test-keys"
+
+[tasks.clean]
+description = "Stop and remove all burnbox containers and networks"
+run = '''
+docker ps -aq --filter name=^burnbox- | xargs -r docker rm -f
+docker network ls -q --filter name=^burnbox- | xargs -r docker network rm
+'''

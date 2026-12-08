@@ -1,6 +1,6 @@
-# Everything in this repo is consumed by a Linux shell inside a container, and
-# run.sh is piped straight into bash over curl. A CRLF ending would break both
-# (`\r` becomes part of the command). Force LF regardless of core.autocrlf.
+# The compose entrypoint is run by a Linux shell inside a container, where a
+# CRLF ending would break it (`\r` becomes part of the command). Force LF
+# regardless of core.autocrlf.
 * text=auto eol=lf
 
 *.sh   text eol=lf

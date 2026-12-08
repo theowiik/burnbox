@@ -2,7 +2,7 @@
 burnbox-downloads/
 downloads/
 
-# Torrent input staged by run.sh
+# Torrent input
 torrent-input/
 *.torrent
 *.magnet
@@ -28,3 +28,6 @@ desktop.ini
 .vscode/
 *.swp
 *~
+
+# Python
+__pycache__/
